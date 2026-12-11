@@ -38,6 +38,33 @@ describe("db", () => {
     expect(db.gameEvents(game)).toEqual([{ memo: JSON.stringify(ev[0]!.memo), txid: "tx1", dest: "room" }]);
   });
 
+  test("yeniden mühürleme: mühürlü memo'lar aynen kuyruğa döner, yeni txid alır", () => {
+    const db = new Db(":memory:");
+    const game = db.createGame("X", [{ pid: "p0", deviceKey: "d1", name: "ali", role: "koylu" }], "c");
+    const ev = [
+      { to: "room" as const, memo: { v: 4, g: "X", t: "seat", i: 0 } },
+      { to: { player: "p0" }, memo: { v: 4, g: "X", t: "role", i: 1 } },
+      { to: "room" as const, memo: { v: 4, g: "X", t: "muhtar", i: 2 } },
+    ];
+    const ids = db.logEvents(game, "X", 0, "ELECTION", ev);
+    db.completeSeal([db.enqueueSeal("X", ev.slice(0, 2), ids.slice(0, 2))], "eski1");
+    db.completeSeal([db.enqueueSeal("X", ev.slice(2), ids.slice(2))], "eski2");
+    const other = db.createGame("Y", [{ pid: "p0", deviceKey: "d2", name: "veli", role: "koylu" }], "c");
+    const otherEv = [{ to: "room" as const, memo: { v: 4, g: "Y", t: "seat", i: 0 } }];
+    db.completeSeal([db.enqueueSeal("Y", otherEv, db.logEvents(other, "Y", 0, "ELECTION", otherEv))], "baska");
+
+    expect(db.requeueSealed("X", 2)).toEqual({ memos: 3, txids: ["eski1", "eski2"] });
+    expect(db.gameEvents(game).map((e) => e.txid)).toEqual([null, null, null]);
+    const pending = db.pendingFor("X");
+    expect(pending.map((p) => p.events)).toEqual([ev.slice(0, 2), ev.slice(2)]);
+    // Başka odanın mührüne dokunulmaz; ikinci çağrı yapacak iş bulmaz.
+    expect(db.gameEvents(other).map((e) => e.txid)).toEqual(["baska"]);
+    expect(db.requeueSealed("X")).toEqual({ memos: 0, txids: [] });
+
+    db.completeSeal(pending.map((p) => p.id), "yeni");
+    expect(db.gameEvents(game)).toEqual(ev.map((e) => ({ memo: JSON.stringify(e.memo), txid: "yeni", dest: e.to === "room" ? "room" : "p0" })));
+  });
+
   test("test oyunları hiçbir sayaca girmez; sonradan da etiketlenebilir", () => {
     const db = new Db(":memory:");
     const seat = [{ pid: "p0", deviceKey: "d1", name: "ali", role: "koylu" }];

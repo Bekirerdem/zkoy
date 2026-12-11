@@ -57,7 +57,7 @@ zingo-cli --chain testnet --server https://testnet.zec.rocks:443 \
   | bun tools/verify.ts -
 ```
 
-zingo-cli has to know the current testnet upgrade (NU7); the fork in [docs/zingo-patch.md](docs/zingo-patch.md) does. Memos in one transaction come back in no particular order, which is why each carries its own sequence number.
+zingo-cli has to know the current testnet upgrade (NU8); the fork in [docs/zingo-patch.md](docs/zingo-patch.md) does. Memos in one transaction come back in no particular order, which is why each carries its own sequence number.
 
 The verifier trusts nothing but the memos. It checks three things:
 
@@ -115,7 +115,7 @@ To seal on testnet, build the zingo-cli fork (see [docs/zingo-patch.md](docs/zin
 | `ZKOY_PORT` | `3131` | HTTP and WebSocket port |
 | `ZKOY_DB` | `data/zkoy.sqlite` | SQLite file |
 | `ZINGO_BIN` | fork build path | zingo-cli binary |
-| `ZKOY_LWD` | `https://testnet.zec.rocks:443` | lightwalletd endpoint |
+| `ZKOY_LWD` | `testnet.zec.rocks`, then two more public testnet servers | lightwalletd endpoints, comma-separated in order of preference; the first one that can serve its chain is used |
 | `ZKOY_OPS_DIR` | `~/.zingo-testnet` | wallet that pays the seals |
 | `ZKOY_OPS_ADDRESS` | none | enables the automatic testnet faucet top-up |
 | `ZKOY_WALLETS_ROOT` | `~/.zkoy-wallets` | per-room and per-player wallets |
@@ -130,7 +130,7 @@ src/zcash/     chain service (zingo-cli and mock), faucet top-up
 src/verify/    independent verifier: replays a game from its memos
 web/           the web client
 mobile/        Flutter client of the August prototype (paused: the web version comes first)
-tools/         verify.ts (check a game), bots.ts (rehearsal bots), mark-test.ts
+tools/         verify.ts (check a game), bots.ts (rehearsal bots), mark-test.ts, reseal.ts
 test/          bun test suites
 ```
 

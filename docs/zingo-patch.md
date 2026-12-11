@@ -106,6 +106,55 @@ Kanıt: VPS'te yeni ikiliyle 0 zat memo self-send, blok 4.468.031, v6 tx, ücret
 10.000 zat. Eski ikili `/home/zkoy/zingo-cli.pre-nu7`, eski cüzdan
 `/home/zkoy/.zingo-testnet.pre-nu7`.
 
+## NU8 geri taşıması (11 Ara 2026)
+
+NU8 testnet'te 4.726.000'de devreye girdi (ZIP 280, dal ID `0x42E13092`). v5 ve
+v6 işlem biçimleri geçerli kalıyor ama yeni dal ID'sini taşımak zorunda; NU7
+bilen ikilinin işlemleri reddedilir.
+
+Zakura Common'da NU8 yalnız 7.0.0-alpha hattında var (2.2.0'dan beş ana sürüm
+ötede, hâlâ alfa). Oraya geçmek yerine NU8 2.2.0'a geri taşındı: ağ
+yükseltmelerini adıyla sayan iki paket `zkoy-vendor/` altına alındı ve kök
+`Cargo.toml`'da `[patch.crates-io]` ile yerlerine kondu.
+
+- `zkoy-vendor/zakura-protocol` (`consensus.rs`, `local_consensus.rs`):
+  `NetworkUpgrade::Nu8`, `BranchId::Nu8`, testnet yüksekliği, ana ağda `None`.
+- `zkoy-vendor/zakura-primitives` (`transaction/mod.rs`, `builder.rs`): NU8'de
+  önerilen biçim v6, v5 ve v6 geçerli, Ironwood kullanılabilir.
+- `zingolib/src/config.rs`: regtest eşlemesine `Nu8 => None`.
+
+**Zincir ayrışması anahtarı.** Testnet o blokta üçe ayrıldı (Zebra 8.0.0-rc.1
+sürüm notu): asıl NU8 zinciri, NU8 bilmeyen düğümlerin kolu, bir de 4.727.361'de
+ayrılan 8.0.0-rc.0 kolu. Açık hafif sunucular bir süre NU8 öncesi kolda kaldı (o
+kolda 4.726.000'in üstünde de NU7 kuralı geçerli). Aynı ikili iki kola da
+yazabilsin diye: `ZKOY_TESTNET_NU8=off` verilirse NU8 yok sayılır, verilmezse
+asıl zincir izlenir.
+
+Sunucu bunu kendisi seçer (`src/zcash/lightd.ts`, `src/zcash/zingo.ts`):
+
+- `ZKOY_LWD` virgülle ayrılmış bir sunucu listesidir. Dakikada bir hepsi
+  yoklanır. Bir sunucu ancak şu üçü tutarsa kullanılır: cevap veriyor, kendi
+  ucundaki bloğu verebiliyor, NU8 diyorsa 4.726.000 ve 4.727.361. blokları asıl
+  zincirinkiler. (11 Ara'da `testnet.zec.rocks` düğümünü NU8'e geçirdi ama
+  lightwalletd'si yeni zincirin tek bloğunu ayrıştıramıyordu; yalnız dal ID'sine
+  bakan bir denetim onu sağlam sanardı.)
+- Çalışan bir NU8 sunucusu varsa o seçilir; yoksa listedeki ilk çalışan. Geçiş
+  tek yönlüdür: NU8'e geçmiş cüzdan terk edilen kola geri dönmez, zincirini bekler.
+- Seçilen sunucunun dalı cüzdanınkinden farklıysa kasa cüzdanı sıfırlanır
+  (`rescan`) ve doğum yüksekliğinden baştan okunur (eski kolun blokları 100
+  blokluk geri sarma sınırını aşar). Okuma uzun sürer ve açık sunucular uzun
+  akışları keser; kaldığı yerden sürdürülür, yeniden başlatma ilerlemeyi silmez.
+  O bitene kadar mühürler kuyrukta bekler, oyun etkilenmez.
+- Aynı dalda kalıp zinciri değişen bir sunucuya karşı son güvence: zincir
+  uyuşmazlığı gösteren hatayla üst üste üç gönderim düşerse cüzdan yine baştan
+  okunur (saatte en çok bir kez).
+
+Durum `ZKOY_WALLETS_ROOT/chain-branch.json` içinde durur; dışarıdan `/stats`
+üzerinde `branch`, `lightServer`, `walletRebuilding` alanlarıyla görünür.
+
+Terk edilen kola yazılmış oyunlar `bun tools/reseal.ts <KOD>` ile yeniden
+mühürlenir (memo'lar aynı, `gameroot` değişmez, txid'ler yenilenir).
+
 ## Yeniden derleme
 
 ```powershell

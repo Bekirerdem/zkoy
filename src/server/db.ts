@@ -289,6 +289,33 @@ export class Db {
     );
   }
 
+  /**
+   * Puts every sealed memo of a room back in the seal queue, for when the
+   * chain those transactions were on is gone (testnet split at NU8). The memos
+   * are the same bytes, so the game's `gameroot` still matches; only the txids
+   * change. Returns the abandoned txids so they can be written down.
+   */
+  requeueSealed(code: string, maxOutputs = 60): { memos: number; txids: string[] } {
+    const rows = this.sql
+      .query(`SELECT id, memo, dest, txid FROM events WHERE code = ? AND txid IS NOT NULL ORDER BY id`)
+      .all(code) as Array<{ id: number; memo: string; dest: string | null; txid: string }>;
+    const missing = rows.find((r) => !r.dest);
+    if (missing) throw new Error(`${code}: event ${missing.id} has no destination recorded, cannot be sent again`);
+    const txids = [...new Set(rows.map((r) => r.txid))];
+    this.sql.transaction(() => {
+      for (let i = 0; i < rows.length; i += maxOutputs) {
+        const chunk = rows.slice(i, i + maxOutputs);
+        const events: MemoEvent[] = chunk.map((r) => ({
+          to: r.dest === "room" ? "room" : { player: r.dest! },
+          memo: JSON.parse(r.memo) as Record<string, unknown>,
+        }));
+        this.enqueueSeal(code, events, chunk.map((r) => r.id));
+      }
+      this.sql.query(`UPDATE events SET txid = NULL WHERE code = ? AND txid IS NOT NULL`).run(code);
+    })();
+    return { memos: rows.length, txids };
+  }
+
   /** Mühür oturdu: kuyruktan düş, olay satırlarına txid yaz. */
   completeSeal(queueIds: number[], txid: string): void {
     for (const id of queueIds) {

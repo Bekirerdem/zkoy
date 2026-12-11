@@ -94,7 +94,7 @@ class RateLimit {
 
 export function startServer(opts: ServerOptions = {}) {
   const db = opts.db ?? openDb();
-  const zcash =
+  const zcash: ZcashService =
     opts.zcash ?? (process.env.ZKOY_CHAIN === "zingo" ? new ZingoService() : new MockZcashService());
   const seals = new SealQueue(db, zcash);
   const webDir = opts.webDir ?? process.env.ZKOY_WEB_DIR ?? "web";
@@ -102,6 +102,10 @@ export function startServer(opts: ServerOptions = {}) {
   const sockets = new Map<string, Set<Ws>>(); // code → bağlı oyuncu soketleri
   const limits = new RateLimit();
   let server: Server<WsData>;
+  // Kasa cüzdanı zincir değişimini oyun oynanmazken karşılasın: zinciri baştan
+  // okumak bir saati aşar, o sırada mühürler bekler.
+  if (!opts.zcash)
+    zcash.watchChain?.(() => [...rooms.values()].some((r) => r.state.phase !== "LOBBY" && r.state.phase !== "END"));
 
   const deps = { db, zcash, seals };
 
@@ -364,6 +368,11 @@ export function startServer(opts: ServerOptions = {}) {
         chain: zcash.kind,
         opsBalanceZat: opsBalance(),
         height: await zcash.height(),
+        // Mühürlerin gittiği zincir (testnet NU8 ayrışması: 42e13092 = asıl zincir), kullanılan
+        // hafif sunucu ve kasa cüzdanı zinciri baştan okuyor mu (okurken mühürler bekler).
+        branch: zcash.chainStatus?.().branch ?? null,
+        lightServer: zcash.chainStatus?.().server ?? null,
+        walletRebuilding: zcash.chainStatus?.().rebuilding ?? false,
         // Mühürü düşen oda sayısı: sıfır değilse zincir tarafında bir sorun var.
         sealsFailing: seals.failing().length,
       });

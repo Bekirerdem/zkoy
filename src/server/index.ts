@@ -286,6 +286,10 @@ export function startServer(opts: ServerOptions = {}) {
     const file = normalize(joinPath(webDir, rel));
     if (!file.startsWith(webRoot) || !existsSync(file))
       return new Response("bulunamadı", { status: 404 });
+    // Tasvir görselleri ağır ve değişmez: telefon bir kez indirsin. Bir görsel
+    // değişecekse dosya adı da değişir.
+    if (rel.startsWith("img/"))
+      return new Response(Bun.file(file), { headers: { "Cache-Control": "public, max-age=2592000, immutable" } });
     // Etkinlik süresince düzeltmeler anında telefonlara ulaşsın: her istekte doğrula.
     return new Response(Bun.file(file), { headers: { "Cache-Control": "no-cache" } });
   }

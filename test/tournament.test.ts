@@ -6,7 +6,7 @@ import { startServer } from "../src/server/index";
 import { parseClientMsg } from "../src/server/protocol";
 import { Room } from "../src/server/room";
 import { SealQueue } from "../src/server/seal-queue";
-import { Tournament, admit } from "../src/server/tournaments";
+import { Tournament, admit, eventOn } from "../src/server/tournaments";
 import { privateView } from "../src/server/views";
 import { verifyGame } from "../src/verify/verify";
 import { MockZcashService } from "../src/zcash/mock";
@@ -120,6 +120,15 @@ describe("tournament keys", () => {
     expect(() => admit("YOK", "dogru", 1500, list)).toThrow("turnuva anahtarı geçersiz");
     expect(() => admit("GECE", "dogru", 999, list)).toThrow("turnuva şu an açık değil");
     expect(() => admit("GECE", "dogru", 2001, list)).toThrow("turnuva şu an açık değil");
+  });
+
+  test("an event is on while a real tournament's window is open; a rehearsal does not count", () => {
+    expect(eventOn(1500, list)).toBe(true);
+    expect(eventOn(999, list)).toBe(false);
+    expect(eventOn(1500, [{ ...list[0]!, test: true }])).toBe(false);
+    // The BTÜ day itself, and the rehearsal window around it.
+    expect(eventOn(Date.parse("2026-12-15T11:30:00+03:00"))).toBe(true);
+    expect(eventOn(Date.parse("2026-12-13T11:30:00+03:00"))).toBe(false);
   });
 
   test("the create frame carries the key", () => {

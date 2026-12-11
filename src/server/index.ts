@@ -15,7 +15,7 @@ import { ClientMsg, MAX_MSG_BYTES, ProtocolError, parseClientMsg } from "./proto
 import { Room } from "./room";
 import { POINTS } from "../engine/score";
 import { SealQueue } from "./seal-queue";
-import { admit, findTournament } from "./tournaments";
+import { admit, eventOn, findTournament } from "./tournaments";
 import { privateView, publicView } from "./views";
 
 const CODE_ALPHABET = "ACDEFHJKLMNPRSTUVYZ234679";
@@ -103,9 +103,12 @@ export function startServer(opts: ServerOptions = {}) {
   const limits = new RateLimit();
   let server: Server<WsData>;
   // Kasa cüzdanı zincir değişimini oyun oynanmazken karşılasın: zinciri baştan
-  // okumak bir saati aşar, o sırada mühürler bekler.
+  // okumak bir saati aşar, o sırada mühürler bekler. Gerçek bir turnuvanın
+  // penceresi açıkken de (etkinlik günü) yerinde kalır.
   if (!opts.zcash)
-    zcash.watchChain?.(() => [...rooms.values()].some((r) => r.state.phase !== "LOBBY" && r.state.phase !== "END"));
+    zcash.watchChain?.(
+      () => eventOn() || [...rooms.values()].some((r) => r.state.phase !== "LOBBY" && r.state.phase !== "END"),
+    );
 
   const deps = { db, zcash, seals };
 

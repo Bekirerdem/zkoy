@@ -50,6 +50,11 @@ export function findTournament(code: string, list = TOURNAMENTS): Tournament | n
   return list.find((t) => t.code === code.toUpperCase()) ?? null;
 }
 
+/** Is the window of a real tournament (not a rehearsal) open right now? */
+export function eventOn(now = Date.now(), list = TOURNAMENTS): boolean {
+  return list.some((t) => !t.test && now >= t.from && now <= t.to);
+}
+
 /** The tournament a host may open a table for, or a refusal they can read. */
 export function admit(code: string, key: string, now = Date.now(), list = TOURNAMENTS): Tournament {
   const t = findTournament(code, list);

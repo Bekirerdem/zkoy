@@ -26,8 +26,10 @@ export const TOURNAMENTS: Tournament[] = [
     title: "BTÜ oyun gecesi",
     titleEn: "BTÜ game night",
     keyHash: "82432b39dea984d4e0797df03ca93815e7c4856b854277607313a5eb9c59f138",
-    from: Date.parse("2026-11-23T00:00:00+03:00"),
-    to: Date.parse("2026-11-24T06:00:00+03:00"),
+    // Zcash Kampüs at BTÜ, Tuesday 15 December 2026, 11.30. The code keeps the
+    // first date's number because the host links were already handed out.
+    from: Date.parse("2026-12-15T00:00:00+03:00"),
+    to: Date.parse("2026-12-16T06:00:00+03:00"),
     prizesUsd: [50, 30, 20],
   },
   {
@@ -36,7 +38,7 @@ export const TOURNAMENTS: Tournament[] = [
     titleEn: "Tournament rehearsal",
     keyHash: "5a7c8f8f5086f4f23d82fcd6c5ba3d91155350e1880a1f1f7d89612d28b31f77",
     from: Date.parse("2026-11-17T00:00:00+03:00"),
-    // Open until the end of January: the BTÜ night was postponed and has no date yet.
+    // Open until the end of January, so the evening can be rehearsed before and after the BTÜ date.
     to: Date.parse("2027-01-31T23:59:00+03:00"),
     test: true,
     // The rehearsal shows the real evening's prizes so the page is tried as it will be.

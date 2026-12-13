@@ -149,6 +149,19 @@ Sunucu bunu kendisi seçer (`src/zcash/lightd.ts`, `src/zcash/zingo.ts`):
   uyuşmazlığı gösteren hatayla üst üste üç gönderim düşerse cüzdan yine baştan
   okunur (saatte en çok bir kez).
 
+**Baştan okumada kaybolan işlemler (13 Ara 2026, çatal `6d12a180d`).** `rescan`
+cüzdanın eski işlemlerini "önce buraya bak" listesi olarak saklar. Zincir
+değişince terk edilen kolda kazılmış olanlar yeni zincirde yoktur; sunucu
+`GetTransaction`'a hep "bulunamadı" der ve okuma her seferinde orada biterdi
+(canlıda ve yerelde aynı gün görüldü). `pepper-sync` artık önceki taramadan
+devralınan bir hedef bulunamazsa onu bırakıp sürdürür; o taramanın kendi
+okuduğu bloklardan çıkan bir işlem bulunamazsa hata yine hatadır
+(`scan.rs`, `scan/transactions.rs`, `sync/spend.rs`).
+
+Bu düzeltmeyle NU8 kuralıyla gönderim gerçek ağda doğrulandı: yerel deneme
+cüzdanından `90953aa0…5606f8` (blok 4.741.195) ve `73ab060e…d34eed` (blok
+4.741.196), ikisi de v6, dal ID `0x42E13092`.
+
 Durum `ZKOY_WALLETS_ROOT/chain-branch.json` içinde durur; dışarıdan `/stats`
 üzerinde `branch`, `lightServer`, `walletRebuilding` alanlarıyla görünür.
 

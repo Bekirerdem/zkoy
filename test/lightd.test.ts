@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { NU7_BRANCH, NU8_BRANCH, type ServerState, decodeFields, parseLightdInfo, pickServer } from "../src/zcash/lightd";
-import { chainPlan, looksOffChain } from "../src/zcash/zingo";
+import { chainPlan, looksOffChain, zingoCause } from "../src/zcash/zingo";
 
 /** Hand-encodes a LightdInfo with the fields the server fills in. */
 function lightdInfoBytes(branch: string, height: number, node: string): Uint8Array {
@@ -107,6 +107,21 @@ describe("following the chain", () => {
     expect(looksOffChain("must not be mined at a block Height(4728345) greater than its expiry Height(4728340)")).toBe(false);
     expect(looksOffChain("transport error: connection refused")).toBe(false);
     expect(looksOffChain("Insufficient balance (have 0, need 10000)")).toBe(false);
+  });
+
+  test("the reason zingo-cli gave leads the error, innermost cause last", () => {
+    const stderr = [
+      "Launching sync task...",
+      "error: Sync error.",
+      "caused by: scan error",
+      "caused by: server request failed",
+      `caused by: code: 'Some requested entity was not found', message: "GetTransaction: getrawtransaction e5bf failed"`,
+      "Save task shutdown successfully.",
+    ].join("\n");
+    expect(zingoCause(stderr)).toBe(
+      `Sync error. < scan error < server request failed < code: 'Some requested entity was not found', message: "GetTransaction: getrawtransaction e5bf failed"`,
+    );
+    expect(zingoCause("Launching sync task...\n")).toBe("no reason given");
   });
 
   test("the wallet is rebuilt when the server changes chain, in either direction", () => {

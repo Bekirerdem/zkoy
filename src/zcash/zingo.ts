@@ -337,6 +337,19 @@ async function resetWallet(dataDir: string, on: ServerState): Promise<void> {
   });
 }
 
+/**
+ * The reason zingo-cli gave, on one line: its `error:` line and the `caused by:`
+ * chain under it. Leads the thrown message, so the cut the log makes keeps it.
+ */
+export function zingoCause(stderr: string): string {
+  const said = stderr
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => /^(error|caused by):/i.test(l))
+    .map((l) => l.replace(/^(error|caused by):\s*/i, ""));
+  return said.length ? said.join(" < ").slice(-320) : "no reason given";
+}
+
 async function syncWallet(dataDir: string): Promise<void> {
   return withWalletLock(dataDir, async () => {
     const deadline = Date.now() + RESCAN_TIMEOUT_MS;
@@ -358,7 +371,9 @@ async function syncWallet(dataDir: string): Promise<void> {
       // the next attempt goes on from there. Attempts that end at once read nothing.
       idle = Date.now() - began < SYNC_IDLE_MS ? idle + 1 : 0;
       if (idle >= 5 || Date.now() > deadline)
-        throw new Error(`zingo sync did not finish:\n--- stderr ---\n${err.slice(-800)}\n--- stdout ---\n${out.slice(-400)}`);
+        throw new Error(
+          `zingo sync did not finish: ${zingoCause(err)}\n--- stderr ---\n${err.slice(-800)}\n--- stdout ---\n${out.slice(-400)}`,
+        );
       await new Promise((r) => setTimeout(r, 3_000));
     }
   });

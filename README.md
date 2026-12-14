@@ -25,7 +25,7 @@ Seals use zero-value shielded outputs, so a game costs only network fees: about 
 
 1. **Lobby.** The host creates a room and shows the QR. Everyone joins from their phone. The lobby shows the role mix for the current table size.
 2. **Election.** The village picks a Muhtar (headman) by open vote. A tie or no candidate is settled by a seeded draw, and the table is told why. The Muhtar's vote counts double (triple with 13+ players) and they run the day.
-3. **Night.** Everyone closes their eyes. Vampires pick a victim together, the doctor protects someone, the seer (13+ players, or when the host enables it) learns whether one player is a vampire. Phones without a night role only show "the village sleeps".
+3. **Night.** Everyone looks at their own phone. Vampires pick a victim together, the doctor protects someone, the seer (13+ players, or when the host enables it) learns whether one player is a vampire. Players without a night role tap a name too; the tap never leaves the phone and changes nothing, it is there so that the person sitting next to you cannot tell who has a move.
 4. **Dawn.** The victim and their role are announced, with their last words.
 5. **Day.** Anyone can accuse. A trial opens only when support reaches the threshold: at least 3, scaled to the living players (4-9 alive: 3, 10-12: 4, 13-15: 5), with the Muhtar's support counting double. The accused defends, then the table votes openly. More than half hangs; the role is revealed.
 6. **End.** The village wins when every vampire is hanged; the vampires win when they equal the rest. The Fool (8+ players) also wins if the village hangs them. Then the **reveal party**: night by night, who chose whom, who protected whom and how everyone voted, each line marked as sealed.

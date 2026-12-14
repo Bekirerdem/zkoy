@@ -105,14 +105,14 @@ const ROLE = {
   deli: {
     name: L("Deli", "Fool"),
     text: L("Köy seni asarsa sen de kazanırsın, kim kazanırsa kazansın.", "If the village hangs you, you win too, whoever else wins."),
-    steps: [L("Gece uyursun, telefonun “köy uyuyor” der.", "You sleep at night; your phone says “the village sleeps”."),
+    steps: [L("Gece hamlen yok; herkes gibi telefonuna bakıp bir isme dokunursun.", "You have no move at night; like everyone, you look at your phone and tap a name."),
       L("Gündüz şüpheli görün ama belli etme.", "Look suspicious by day, but not too obviously."),
       L("Asılırsan zafer senin.", "If you are hanged, the win is yours.")],
   },
   koylu: {
     name: L("Köylü", "Villager"),
-    text: L("Gece uyursun. Gündüz konuşur, dinler, doğru kişiyi asarsın.", "You sleep at night. By day you talk, listen and hang the right person."),
-    steps: [L("Gece gözlerini kapat, telefonun “köy uyuyor” der.", "Close your eyes at night; your phone says “the village sleeps”."),
+    text: L("Gece hamlen yok. Gündüz konuşur, dinler, doğru kişiyi asarsın.", "You have no move at night. By day you talk, listen and hang the right person."),
+    steps: [L("Gece herkes gibi telefonuna bakıp bir isme dokunursun; dokunuşun oyunu etkilemez.", "At night, like everyone, you look at your phone and tap a name; your tap does not change the game."),
       L("Gündüz konuş, dinle, çelişkileri yakala.", "Talk and listen by day; catch the contradictions."),
       L("Doğru kişiyi suçla; bütün vampirler asılınca köy kazanır.", "Accuse the right person; the village wins when every vampire is hanged.")],
   },
@@ -121,9 +121,9 @@ const ROLE = {
 /** İlk açılış: köyün 5 kuralı (tasarım 13-17). */
 const RULES = [
   { theme: "night", title: L("Kim kimdir?", "Who is who?"), lead: L("Rolünü yalnız sen bilirsin. Masadakiler tahmin eder.", "Only you know your role. The table has to guess."), roles: true },
-  { theme: "night rule-night", big: L("gece", "night"), title: L("Herkes gözünü kapatır.", "Everyone closes their eyes."),
+  { theme: "night rule-night", big: L("gece", "night"), title: L("Herkes telefonuna bakar.", "Everyone looks at their phone."),
     lines: [[L("Vampirler", "Vampires"), L("bir kurban seçer.", "pick a victim."), "#F38A7B"], [L("Doktor", "The doctor"), L("birini korur.", "protects someone."), "#7DD3CC"], [L("Gözcü", "The seer"), L("birine bakar.", "checks someone."), "#D5ACE6"]],
-    foot: L("Hepsi telefondan, sessizce. Rolü olmayanın ekranında yalnız “Köy uyuyor” yazar; kimin hamle yaptığını ekrandan kimse anlayamaz.", "All on the phone, in silence. A phone without a night role only says “The village sleeps”, so nobody can tell from a screen who made a move.") },
+    foot: L("Hepsi telefondan, sessizce. Hamlesi olmayan da bir isme dokunur; kimin hamle yaptığını yanındaki anlayamaz.", "All on the phone, in silence. Players without a move tap a name too, so the person next to you cannot tell who made one.") },
   { theme: "day", title: L("Gündüz dava kurulur.", "By day, the village holds trials."),
     steps: [
       [L("Suçla.", "Accuse."), L("Şüphelendiğin kişiye dokun.", "Tap the player you suspect.")],
@@ -397,11 +397,13 @@ function viewEbe(e) {
           tasvir("ebe", "orta"),
           h("span", { class: "eyebrow" }, `${muhtarTag}${EN ? nightN(s.round).toLowerCase() : nightN(s.round)}`),
           h("h1", { class: "ebe-title big" }, L("Gece çöküyor.", "Night falls.")),
-          h("p", { style: "max-width:300px;font-size:18px" }, L("Herkes gözlerini kapatsın. Rolü olan telefonuna baksın, kimse konuşmasın.", "Everyone close your eyes. If you have a role, look at your phone. Nobody talks.")),
+          // Gece herkes telefonuna bakıp bir isme dokunur: yan yana oturanlar
+          // kimin hamlesi olduğunu ekrana dokunandan anlayamasın.
+          h("p", { style: "max-width:300px;font-size:18px" }, L("Herkes kendi telefonuna baksın ve bir isme dokunsun. Kimse konuşmasın.", "Everyone look at your own phone and tap a name. Nobody talks.")),
           h("p", { class: "muted", style: "max-width:290px" }, actor
-            ? L("Senin bu gece bir hamlen var. Sessizce yap, sonra telefonu masaya bırak.", "You have a move tonight. Make it quietly, then put the phone down.")
-            : L("Sabah olunca ekranın aydınlanır. O zamana kadar masaya bırak.", "Your screen lights up when morning comes. Until then, leave it on the table."))),
-        h("button", { class: actor ? "btn" : "ghost", onclick: done }, actor ? L("Hamleme geç", "Go to my move") : L("Gözlerim kapalı", "My eyes are closed"))),
+            ? L("Senin bu gece bir hamlen var. Sessizce yap, ekranını kimseye gösterme.", "You have a move tonight. Make it quietly and show your screen to nobody.")
+            : L("Senin dokunuşun oyunu etkilemez. Herkes dokunur ki kimin hamlesi olduğu anlaşılmasın.", "Your tap does not change the game. Everyone taps so nobody can tell who has a move."))),
+        h("button", { class: "btn", onclick: done }, L("Geceye geç", "Go to the night"))),
     };
   }
   const t = s.day.trial;
@@ -441,7 +443,7 @@ function viewRules(i) {
   if (r.roles) {
     const short = {
       vampir: L("Gece takımıyla birini avlar. Gündüz köylü gibi davranır.", "Hunts someone with their team at night. Acts like a villager by day."),
-      koylu: L("Gece uyur. Gündüz konuşur, dinler, doğru kişiyi asar.", "Sleeps at night. By day, talks, listens and hangs the right person."),
+      koylu: L("Gece hamlesi yok. Gündüz konuşur, dinler, doğru kişiyi asar.", "No move at night. By day, talks, listens and hangs the right person."),
       doktor: L("Her gece birini korur, kendini de. Koruduğu ölmez.", "Protects someone every night, themselves included. The protected one does not die."),
       gozcu: L("Her gece birine bakar: vampir mi, değil mi.", "Checks one player every night: vampire or not."),
       deli: L("Köy onu asarsa o da kazanır.", "Wins too if the village hangs them."),
@@ -704,18 +706,29 @@ function viewElection() {
   };
 }
 
+/** Gece hamlesi olmayanın dokunduğu isim, `${oda}:${tur}` başına; yalnız bu telefonda durur. */
+const decoy = {};
+
 function viewNight() {
   warm("safak", "mezar", "dava");
   const role = m.alive ? m.role : null;
   const acting = m.can.includes("night");
   let body;
-  if (!acting) {
+  if (!m.alive) {
     body = h("div", { class: "entry-hero" },
-      m.alive ? gost("gece") : gost("mezar", "kare"),
-      h("h1", {}, m.alive ? L("Köy uyuyor.", "The village sleeps.") : L("Hayaletler izliyor.", "The ghosts are watching.")),
-      h("p", {}, m.alive
-        ? L("Gözlerini kapat. Telefonunu masaya bırak; sabah seni uyandırırız.", "Close your eyes. Leave your phone on the table; we will wake you in the morning.")
-        : L("Gecenin hamlelerini göremezsin; sabahı bekle.", "You cannot see the night's moves; wait for the morning.")));
+      gost("mezar", "kare"),
+      h("h1", {}, L("Hayaletler izliyor.", "The ghosts are watching.")),
+      h("p", {}, L("Gecenin hamlelerini göremezsin; sabahı bekle.", "You cannot see the night's moves; wait for the morning.")));
+  } else if (!acting) {
+    // Gece hamlesi olmayan da bir isme dokunur. Dokunuş bu telefondan çıkmaz,
+    // oyunu etkilemez; ekranı hamlesi olanınkiyle aynı görünsün diye var.
+    const key = `${s.code}:${s.round}`;
+    const pool = alive().filter((p) => p.id !== m.pid);
+    body = h("div", { class: "stack" },
+      h("div", { class: "yanyana" }, h("h1", {}, L("Bu gece aklında kim var?", "Who is on your mind tonight?")), tasvir("ebe", "kucuk")),
+      h("p", {}, L("Dokunuşun oyunu etkilemez, kimse de görmez.", "Your tap does not change the game, and nobody sees it.")),
+      h("div", { class: "picks night-pick" }, pool.map((p) =>
+        h("button", { class: `pick${decoy[key] === p.id ? " on" : ""}`, onclick: () => { decoy[key] = p.id; render(); } }, p.name + (decoy[key] === p.id ? " ✓" : "")))));
   } else {
     const current = role === "vampir" ? m.night.targets[m.pid] : role === "doktor" ? m.night.save : m.night.query;
     const title = EN
@@ -727,7 +740,8 @@ function viewNight() {
       : [];
     const last = role === "gozcu" && m.gozcuLog.length ? m.gozcuLog[m.gozcuLog.length - 1] : null;
     body = h("div", { class: "stack" },
-      h("div", { class: "yanyana" }, h("h1", {}, title), tasvir(role, "kucuk")),
+      // Rolün tasviri burada yok: yandan bakan, ekranı hamlesi olmayanınkinden ayıramasın.
+      h("div", { class: "yanyana" }, h("h1", {}, title), tasvir("ebe", "kucuk")),
       teamPicks.length ? h("p", {}, teamPicks.join(", ") + L(". Aynı kişiyi seçin.", ". Pick the same person.")) : null,
       last && h("p", {}, L(`Dünkü sorgun: ${nameOf(last.target)} ${last.vamp ? "VAMPİR" : "vampir değil"}.`, `Last night's check: ${nameOf(last.target)} ${last.vamp ? "IS A VAMPIRE" : "is not a vampire"}.`)),
       h("div", { class: "picks night-pick" }, pool.map((p) =>
@@ -736,7 +750,7 @@ function viewNight() {
   }
   return {
     theme: "night",
-    el: h("section", { class: "screen", style: acting && role === "vampir" ? "background:radial-gradient(80% 40% at 50% 100%, rgba(169,40,29,0.4) 0%, transparent 70%)" : "" },
+    el: h("section", { class: "screen" },
       h("div", { class: "bar" }, h("span", { class: "eyebrow" }, nightN(s.round)), h("span", { style: "display:flex;gap:10px;align-items:center" }, bar("").lastChild, cardButton())),
       body,
       h("div", { class: "stack push" },

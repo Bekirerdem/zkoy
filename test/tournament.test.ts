@@ -112,10 +112,11 @@ describe("leaderboard", () => {
 
 describe("tournament keys", () => {
   const list: Tournament[] = [
-    { code: "GECE", title: "x", titleEn: "x", keyHash: sha256Hex("dogru"), from: 1000, to: 2000 },
+    { code: "GECE", title: "x", titleEn: "x", keyHashes: [sha256Hex("dogru"), sha256Hex("yedek")], from: 1000, to: 2000 },
   ];
   test("only the key opens a table, and only while the tournament runs", () => {
     expect(admit("gece", "dogru", 1500, list).code).toBe("GECE");
+    expect(admit("GECE", "yedek", 1500, list).code).toBe("GECE");
     expect(() => admit("GECE", "yanlis", 1500, list)).toThrow("turnuva anahtarı geçersiz");
     expect(() => admit("YOK", "dogru", 1500, list)).toThrow("turnuva anahtarı geçersiz");
     expect(() => admit("GECE", "dogru", 999, list)).toThrow("turnuva şu an açık değil");

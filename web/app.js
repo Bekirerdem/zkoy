@@ -99,7 +99,7 @@ const ROLE = {
     name: L("Gözcü", "Seer"),
     text: L("Gece birine bakarsın: vampir mi, değil mi. Yalnız sen öğrenirsin.", "Each night you look at one player: vampire or not. Only you learn it."),
     steps: [NIGHT_LOOK,
-      L("Birini sorgula; cevap sabah ekranında.", "Check someone; the answer is on your morning screen."),
+      L("Birini sorgula; cevabı sabah bu kartta görürsün.", "Check someone; in the morning the answer is on this card."),
       L("Bildiğini gündüz akıllıca kullan; açık edersen avlanırsın.", "Use what you know wisely by day; reveal it and you will be hunted.")],
   },
   deli: {
@@ -670,6 +670,12 @@ function viewCard() {
         m.team.length
           ? h("div", { class: "foot" }, h("span", {}, L("Takımın", "Your team")), h("b", {}, m.team.map(nameOf).join(", ")))
           : h("div", { class: "foot" }, h("span", {}, L("Kimseye gösterme.", "Show nobody.")))),
+      // Gözcünün cevapları yalnız burada durur: gündüz ekranına yazılsa yandan bakan görürdü.
+      m.gozcuLog.length > 0 && h("div", { class: "stack", style: "gap:10px" },
+        h("span", { class: "eyebrow" }, L("Baktıkların", "Who you checked")),
+        m.gozcuLog.map((e) => h("div", { class: "facts one" }, h("div", {},
+          h("span", { class: "mono" }, String(e.round)),
+          h("span", {}, L(`${nameOf(e.target)} ${e.vamp ? "VAMPİR" : "vampir değil"}`, `${nameOf(e.target)} ${e.vamp ? "IS A VAMPIRE" : "is not a vampire"}`)))))),
       h("div", { class: "stack", style: "gap:10px" },
         h("span", { class: "eyebrow" }, L("Senin gecen böyle geçer", "This is how your night goes")),
         r.steps.map((t, i) => h("div", { class: "facts one" }, h("div", {}, h("span", { class: "mono" }, String(i + 1)), h("span", {}, t))))),
@@ -719,34 +725,44 @@ function viewNight() {
       gost("mezar", "kare"),
       h("h1", {}, L("Hayaletler izliyor.", "The ghosts are watching.")),
       h("p", {}, L("Gecenin hamlelerini göremezsin; sabahı bekle.", "You cannot see the night's moves; wait for the morning.")));
-  } else if (!acting) {
-    // Gece hamlesi olmayan da bir isme dokunur. Dokunuş bu telefondan çıkmaz,
-    // oyunu etkilemez; ekranı hamlesi olanınkiyle aynı görünsün diye var.
-    const key = `${s.code}:${s.round}`;
-    const pool = alive().filter((p) => p.id !== m.pid);
-    body = h("div", { class: "stack" },
-      h("div", { class: "yanyana" }, h("h1", {}, L("Bu gece aklında kim var?", "Who is on your mind tonight?")), tasvir("ebe", "kucuk")),
-      h("p", {}, L("Dokunuşun oyunu etkilemez, kimse de görmez.", "Your tap does not change the game, and nobody sees it.")),
-      h("div", { class: "picks night-pick" }, pool.map((p) =>
-        h("button", { class: `pick${decoy[key] === p.id ? " on" : ""}`, onclick: () => { decoy[key] = p.id; render(); } }, p.name + (decoy[key] === p.id ? " ✓" : "")))));
   } else {
-    const current = role === "vampir" ? m.night.targets[m.pid] : role === "doktor" ? m.night.save : m.night.query;
-    const title = EN
-      ? { vampir: "Who do we take?", doktor: "Who are you protecting tonight?", gozcu: "Who are you checking?" }[role]
-      : { vampir: "Kimi alıyoruz?", doktor: "Bu gece kimi koruyorsun?", gozcu: "Kime bakıyorsun?" }[role];
-    const pool = alive().filter((p) => (role === "doktor" ? true : p.id !== m.pid) && !(role === "vampir" && m.team.includes(p.id)));
-    const teamPicks = role === "vampir"
-      ? m.team.filter((id) => m.night.targets[id]).map((id) => L(`${nameOf(id)}'nın seçimi: ${nameOf(m.night.targets[id])}`, `${nameOf(id)}'s pick: ${nameOf(m.night.targets[id])}`))
-      : [];
-    const last = role === "gozcu" && m.gozcuLog.length ? m.gozcuLog[m.gozcuLog.length - 1] : null;
+    // Bütün gece ekranları tek kalıptan çıkar: aynı başlık, tek satır açıklama,
+    // yaşayan herkesin karosu, hep aynı sırada. Hamlesi olmayan da bir isme dokunur;
+    // onun dokunuşu bu telefondan çıkmaz. Yandan bakan, hamlesi olanı olmayandan,
+    // vampiri köylüden ekranın biçiminden ayıramaz; fark yalnız küçük yazıdadır.
+    const move = acting ? role : null;
+    const key = `${s.code}:${s.round}`;
+    const team = move === "vampir" ? m.team : [];
+    const current = move === "vampir" ? m.night.targets[m.pid] : move === "doktor" ? m.night.save : move === "gozcu" ? m.night.query : decoy[key];
+    const teamPicks = team.filter((id) => m.night.targets[id]).map((id) => `${nameOf(id)}: ${nameOf(m.night.targets[id])}`);
+    const last = move === "gozcu" && m.gozcuLog.length ? m.gozcuLog[m.gozcuLog.length - 1] : null;
+    const note = move === "vampir"
+      ? teamPicks.length
+        ? L(`Kimi alıyoruz? ${teamPicks.join(", ")}. Aynı kişiyi seçin.`, `Who do we take? ${teamPicks.join(", ")}. Pick the same person.`)
+        : team.length
+          ? L("Kimi alıyoruz? Takımla aynı kişiyi seçin.", "Who do we take? Pick the same person as your team.")
+          : L("Bu gece kimi alıyorsun?", "Who do you take tonight?")
+      : move === "doktor"
+        ? L("Kimi koruyorsun? Kendini de seçebilirsin.", "Who do you protect? You may pick yourself.")
+        : move === "gozcu"
+          ? last
+            ? L(`Kime bakıyorsun? Dünkü sorgun: ${nameOf(last.target)} ${last.vamp ? "VAMPİR" : "vampir değil"}.`, `Who do you check? Last night: ${nameOf(last.target)} ${last.vamp ? "IS A VAMPIRE" : "is not a vampire"}.`)
+            : L("Kime bakıyorsun? Cevabı sabah kartında görürsün.", "Who do you check? The answer is on your card in the morning.")
+          : L("Dokunuşun oyunu etkilemez, kimse de görmez.", "Your tap does not change the game, and nobody sees it.");
+    // Seçilemeyen karo (kendin, takım arkadaşın) da ötekilerle aynı görünür; dokununca bir şey olmaz.
+    const open = (p) => !move || move === "doktor" || (p.id !== m.pid && !team.includes(p.id));
+    const tap = (p) => () => {
+      if (!open(p)) return;
+      if (move) return act("night", { x: p.id });
+      decoy[key] = p.id;
+      render();
+    };
     body = h("div", { class: "stack" },
-      // Rolün tasviri burada yok: yandan bakan, ekranı hamlesi olmayanınkinden ayıramasın.
-      h("div", { class: "yanyana" }, h("h1", {}, title), tasvir("ebe", "kucuk")),
-      teamPicks.length ? h("p", {}, teamPicks.join(", ") + L(". Aynı kişiyi seçin.", ". Pick the same person.")) : null,
-      last && h("p", {}, L(`Dünkü sorgun: ${nameOf(last.target)} ${last.vamp ? "VAMPİR" : "vampir değil"}.`, `Last night's check: ${nameOf(last.target)} ${last.vamp ? "IS A VAMPIRE" : "is not a vampire"}.`)),
-      h("div", { class: "picks night-pick" }, pool.map((p) =>
-        h("button", { class: `pick${current === p.id ? " on" : ""}`, onclick: () => act("night", { x: p.id }) }, p.name + (p.id === m.pid ? YOU() : "") + (current === p.id ? " ✓" : ""))),
-        role === "vampir" && m.team.map((id) => h("div", { class: "pick note", style: "display:flex;align-items:center;justify-content:center" }, `${nameOf(id)}, ${L("takım", "team")}`))));
+      h("div", { class: "yanyana" }, h("h1", {}, L("Bir isme dokun.", "Tap a name.")), tasvir("ebe", "kucuk")),
+      h("p", {}, note),
+      h("div", { class: "picks night-pick" }, alive().map((p) =>
+        h("button", { class: `pick${current === p.id ? " on" : ""}`, "aria-disabled": open(p) ? null : "true", onclick: tap(p) },
+          p.name + (p.id === m.pid ? YOU() : "") + (team.includes(p.id) ? L(", takım", ", team") : "") + (current === p.id ? " ✓" : "")))));
   }
   return {
     theme: "night",
@@ -790,7 +806,7 @@ function viewDawn() {
   return {
     theme: "day dawn",
     el: h("section", { class: "screen" },
-      bar(L(`Şafak, ${s.round}. gün`, `Dawn, day ${s.round}`)),
+      h("div", { class: "bar" }, h("span", { class: "eyebrow" }, L(`Şafak, ${s.round}. gün`, `Dawn, day ${s.round}`)), h("span", { style: "display:flex;gap:10px;align-items:center" }, bar("").lastChild, cardButton())),
       h("div", { class: "dawn-hero" },
         dead ? h("div", { class: "sahne" }, tasvir(dead.role, "orta cekil"), gost("mezar", "kare sonra"))
           : s.lastNight && s.lastNight.saved ? tasvir("doktor", "orta") : gost("safak"),
